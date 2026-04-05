@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 10: Process Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .flip-card { perspective: 1000px; }
+        .flip-card-inner { transition: transform 0.6s; transform-style: preserve-3d; position: relative; width: 100%; height: 100%; }
+        .is-flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { 
+            backface-visibility: hidden; 
+            -webkit-backface-visibility: hidden; 
+            position: absolute; 
+            inset: 0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 2rem;
+            border-radius: 1.5rem;
+            text-align: center;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-zinc-950 min-h-screen flex flex-col items-center justify-center p-4 font-sans text-zinc-100">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-orange-500 mb-1">Process Management</h1>
+            <p class="text-zinc-500 text-sm uppercase tracking-[0.3em] font-light">Linux Chapter 10 Complete Deck</p>
+            <div id="progress-text" class="inline-block bg-orange-500/10 text-orange-400 border border-orange-500/20 px-4 py-1 rounded-full text-xs mt-4">
+                Card 1 of 30
+            </div>
+        </div>
+
+        <div id="card-container" class="flip-card w-full h-[400px] cursor-pointer">
+            <div class="flip-card-inner shadow-2xl">
+                <div class="flip-card-front bg-zinc-900 border-2 border-zinc-800">
+                    <div id="card-category" class="text-orange-500 text-xs font-black uppercase mb-6 tracking-widest">Core Concepts</div>
+                    <h2 id="card-question" class="text-2xl font-bold leading-tight text-zinc-200">What program is launched by the kernel first and always gets PID 1?</h2>
+                    <div class="mt-12 text-zinc-600 text-xs flex items-center space-x-2">
+                        <i data-lucide="zap" size="14"></i>
+                        <span>Click to flip</span>
+                    </div>
+                </div>
+                <div class="flip-card-back bg-orange-700 border-2 border-orange-500">
+                    <h2 class="text-xs font-black mb-6 uppercase tracking-widest text-orange-100">Answer</h2>
+                    <p id="card-answer" class="text-2xl font-medium leading-relaxed text-white">The 'init' program (or systemd in modern distros).</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mt-8">
+            <button onclick="prevCard()" class="flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 py-5 rounded-2xl border border-zinc-800 transition-all active:scale-95">
+                <i data-lucide="skip-back"></i>
+            </button>
+            <button onclick="resetCard()" class="flex items-center justify-center bg-orange-600 hover:bg-orange-500 py-5 rounded-2xl transition-all active:rotate-180">
+                <i data-lucide="refresh-ccw" class="text-white"></i>
+            </button>
+            <button onclick="nextCard()" class="flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 py-5 rounded-2xl border border-zinc-800 transition-all active:scale-95">
+                <i data-lucide="skip-forward"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-zinc-900 rounded-full h-1.5 mt-10 overflow-hidden border border-zinc-800">
+            <div id="progress-bar" class="bg-orange-500 h-full transition-all duration-500 shadow-[0_0_10px_rgba(249,115,22,0.4)]" style="width: 3%"></div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { cat: "Concepts", q: "What program is launched by the kernel first and always gets PID 1?", a: "The 'init' program." },
+            { cat: "Concepts", q: "What is a 'daemon'?", a: "A background service program that runs without a user interface." },
+            { cat: "Concepts", q: "What does PID stand for?", a: "Process ID (a unique number assigned to every process)." },
+            { cat: "ps command", q: "What is the default behavior of the 'ps' command?", a: "Lists only processes associated with the current terminal session." },
+            { cat: "ps command", q: "What does the 'ps x' option do?", a: "Shows all processes owned by you, regardless of controlling terminal." },
+            { cat: "ps command", q: "In 'ps x', what does a '?' in the TTY column mean?", a: "The process has no controlling terminal (common for daemons)." },
+            { cat: "Process States", q: "State 'R'", a: "Running: Process is running or ready to run." },
+            { cat: "Process States", q: "State 'S'", a: "Sleeping: Waiting for an event (like a keystroke)." },
+            { cat: "Process States", q: "State 'D'", a: "Uninterruptible Sleep: Waiting for I/O (usually disk)." },
+            { cat: "Process States", q: "State 'Z'", a: "Zombie: A defunct child process not yet cleaned up by its parent." },
+            { cat: "ps command", q: "What does the 'ps aux' command show?", a: "Processes belonging to ALL users (BSD style)." },
+            { cat: "top command", q: "What makes 'top' different from 'ps'?", a: "'top' provides a dynamic, continuously updating view of system activity." },
+            { cat: "top command", q: "What is 'Load Average'?", a: "The number of processes sharing or waiting for the CPU (measured over 1, 5, and 15 mins)." },
+            { cat: "Job Control", q: "How do you place a command in the background immediately?", a: "Append an ampersand (&) to the end of the command." },
+            { cat: "Job Control", q: "What key combination interrupts (terminates) a foreground process?", a: "Ctrl-C" },
+            { cat: "Job Control", q: "What key combination stops (pauses) a foreground process?", a: "Ctrl-Z" },
+            { cat: "Job Control", q: "What command moves a stopped or background job to the foreground?", a: "fg %job_number" },
+            { cat: "Job Control", q: "What command resumes a stopped job in the background?", a: "bg %job_number" },
+            { cat: "Signals", q: "What is the default signal sent by the 'kill' command?", a: "TERM (15) - Terminate." },
+            { cat: "Signals", q: "Which signal (number 9) forces the kernel to kill a process immediately without cleanup?", a: "SIGKILL" },
+            { cat: "Signals", q: "What does signal HUP (1) do to a daemon?", a: "Tells it to hang up, restart, and reread its configuration file." },
+            { cat: "Signals", q: "What is the 'INT' (2) signal equivalent to?", a: "Ctrl-C (Interrupt)." },
+            { cat: "Signals", q: "What is the 'CONT' (18) signal used for?", a: "To restore/continue a process after it was stopped." },
+            { cat: "Signals", q: "Which command sends signals to multiple processes matching a program name?", a: "killall" },
+            { cat: "Shutdown", q: "What command reboots the system immediately?", a: "sudo shutdown -r now" },
+            { cat: "Shutdown", q: "What command halts the system immediately?", a: "sudo shutdown -h now" },
+            { cat: "Extra Tools", q: "What does 'pstree' do?", a: "Displays processes in a tree pattern to show parent-child relationships." },
+            { cat: "Extra Tools", q: "What does 'vmstat' output?", a: "A snapshot of system resource usage (memory, swap, disk I/O)." },
+            { cat: "top command", q: "How do you quit the 'top' program?", a: "Press the 'q' key." },
+            { cat: "Concepts", q: "What is 'Niceness' in Linux?", a: "A property (NI) that determines how much CPU time a process gets; lower values mean higher priority." }
+        ];
+
+        let currentIndex = 0;
+        const container = document.getElementById('card-container');
+        
+        function updateCard() {
+            container.classList.remove('is-flipped');
+            setTimeout(() => {
+                document.getElementById('card-category').innerText = flashcards[currentIndex].cat;
+                document.getElementById('card-question').innerText = flashcards[currentIndex].q;
+                document.getElementById('card-answer').innerText = flashcards[currentIndex].a;
+                document.getElementById('progress-text').innerText = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                document.getElementById('progress-bar').style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+                lucide.createIcons();
+            }, 150);
+        }
+
+        function nextCard() { currentIndex = (currentIndex + 1) % flashcards.length; updateCard(); }
+        function prevCard() { currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length; updateCard(); }
+        function resetCard() { container.classList.remove('is-flipped'); }
+        container.addEventListener('click', () => container.classList.toggle('is-flipped'));
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        updateCard();
+    </script>
+</body>
+</html>

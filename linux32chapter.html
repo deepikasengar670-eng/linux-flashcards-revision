@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 32 Flashcards - Positional Parameters</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Neon Glow animations */
+        @keyframes glow {
+            0% { box-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff; }
+            50% { box-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff; }
+            100% { box-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff; }
+        }
+        .neon-border {
+            animation: glow 3s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-950 flex items-center justify-center p-4 overflow-hidden">
+
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 opacity-20">
+        <div class="absolute top-10 left-10 w-64 h-64 bg-fuchsia-600 rounded-full blur-[100px]"></div>
+        <div class="absolute bottom-10 right-10 w-96 h-96 bg-cyan-600 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-fuchsia-500 to-cyan-400 mb-2">
+                LINUX BASH PRO
+            </h1>
+            <p class="text-slate-400 font-mono text-sm tracking-[0.3em] uppercase">Chapter 32: Positional Parameters</p>
+            <div id="card-counter" class="mt-4 inline-block bg-white text-black px-4 py-1 skew-x-[-12deg] font-black text-xs">
+                CARD 01 / 12
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="w-full h-96 cursor-pointer mb-10 perspective text-left focus:outline-none focus:ring-4 focus:ring-fuchsia-400/40 rounded-3xl"
+            onclick="flipCard()"
+            aria-label="Flip flashcard to view the answer"
+            aria-pressed="false"
+            id="flashcard-toggle"
+        >
+            <div id="card-inner" class="relative w-full h-full preserve-3d rounded-3xl neon-border">
+                
+                <div class="absolute w-full h-full bg-slate-900 rounded-3xl p-8 flex flex-col justify-center items-center text-center backface-hidden border-2 border-fuchsia-500">
+                    <span class="absolute top-4 left-6 text-[10px] text-fuchsia-400 font-mono tracking-widest">// PARAMETER_QUERY</span>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-black text-white leading-tight uppercase"></h2>
+                    <div class="mt-8 opacity-40 animate-pulse">
+                        <i data-lucide="refresh-cw" class="w-6 h-6 text-fuchsia-400"></i>
+                    </div>
+                    <p class="mt-6 text-[11px] font-mono uppercase tracking-[0.25em] text-slate-500">
+                        Click or press Enter to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-white rounded-3xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border-2 border-cyan-400">
+                    <span class="absolute top-4 left-6 text-[10px] text-cyan-600 font-mono tracking-widest">// SYSTEM_REPLY</span>
+                    <p id="answer-text" class="text-xl md:text-2xl text-slate-900 font-bold italic leading-relaxed"></p>
+                </div>
+            </div>
+        </button>
+
+        <div class="flex gap-4 justify-center mb-10">
+            <button onclick="prevCard()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 transition-all text-white font-bold py-3 px-7 rounded-2xl shadow-lg flex items-center gap-2 border border-fuchsia-500/40">
+                <i data-lucide="chevron-left" class="text-fuchsia-400"></i> Prev
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-slate-100 active:scale-95 transition-all text-slate-900 font-bold py-3 px-7 rounded-2xl shadow-lg flex items-center gap-2 border border-cyan-300">
+                Next <i data-lucide="chevron-right" class="text-cyan-500"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-yellow-400 via-fuchsia-500 to-cyan-400 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div class="mt-12 flex justify-between items-center text-[10px] font-mono text-slate-500 uppercase tracking-widest">
+            <span>[Space/Enter] Flip</span>
+            <span class="text-yellow-500">Chapter 32 Mastered</span>
+            <span>[Arrows] Navigate</span>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What are positional parameters?", answer: "Special variables ($0 to $9) that hold the arguments passed to a script from the command line." },
+            { question: "What does the variable '$0' represent?", answer: "It contains the pathname of the script itself as it was typed on the command line." },
+            { question: "How do you access the 10th positional parameter?", answer: "By using braces, like '${10}', since the shell would otherwise see '$1' followed by a '0'." },
+            { question: "What does the '$#' variable track?", answer: "The total number of positional parameters (arguments) passed to the script." },
+            { question: "What is the function of the 'shift' command?", answer: "It 'shifts' all parameters one position to the left ($2 becomes $1, etc.) and decrements $#." },
+            { question: "What is the difference between '$*' and '$@'?", answer: "Both represent all parameters, but \"$@\" preserves spaces by treating each argument as a separate quoted string." },
+            { question: "Which variable is best for iterating over arguments with a 'for' loop?", answer: "The \"$@\" variable is the most useful as it expands into a list of separate, quoted words." },
+            { question: "How can you set positional parameters from within a script?", answer: "Using the 'set' command followed by the desired arguments." },
+            { question: "What does 'shift 3' do?", answer: "It shifts the positional parameters three places to the left simultaneously." },
+            { question: "What happens to the value of '$0' when you use 'shift'?", answer: "Nothing. The 'shift' command does not affect the value stored in $0." },
+            { question: "Why are positional parameters useful in functions?", answer: "They allow functions to accept their own private arguments, independent of the main script's arguments." },
+            { question: "What is a common use for '$#' in a script?", answer: "To validate that the user has provided the correct number of required arguments before running the logic." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const flashcardToggle = document.getElementById('flashcard-toggle');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                e.preventDefault();
+                nextCard();
+            } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                e.preventDefault();
+                prevCard();
+            } else if (e.code === 'Space' || e.code === 'Enter') {
+                const focused = document.activeElement;
+                if (focused === document.body || focused === flashcardToggle) {
+                    e.preventDefault();
+                    flipCard();
+                }
+            }
+        });
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            flashcardToggle.setAttribute('aria-pressed', 'false');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `CARD ${String(currentIndex + 1).padStart(2, '0')} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+            flashcardToggle.setAttribute('aria-pressed', String(isFlipped));
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

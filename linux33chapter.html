@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 33 Flashcards - Flow Control: for</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Electric Glow animation */
+        @keyframes electric {
+            0% { box-shadow: 0 0 15px #facc15, 0 0 30px #facc15; }
+            50% { box-shadow: 0 0 30px #ef4444, 0 0 60px #ef4444; }
+            100% { box-shadow: 0 0 15px #facc15, 0 0 30px #facc15; }
+        }
+        .electric-border {
+            animation: electric 2.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-neutral-950 flex items-center justify-center p-4 overflow-hidden">
+
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 opacity-30">
+        <div class="absolute -top-20 -left-20 w-96 h-96 bg-yellow-500 rounded-full blur-[120px]"></div>
+        <div class="absolute -bottom-20 -right-20 w-96 h-96 bg-red-600 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-orange-500 to-red-600 mb-2">
+                BASH_ITERATOR_V3
+            </h1>
+            <p class="text-neutral-400 font-mono text-sm tracking-[0.3em] uppercase">Chapter 33: Flow Control (for)</p>
+            <div id="card-counter" class="mt-4 inline-block bg-red-600 text-white px-4 py-1 skew-x-[-15deg] font-black text-xs uppercase italic">
+                Iteration: 01 / 12
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="w-full h-96 cursor-pointer mb-10 perspective text-left focus:outline-none focus:ring-4 focus:ring-yellow-400/40 rounded-3xl"
+            onclick="flipCard()"
+            aria-label="Flip card"
+            id="flashcard-toggle"
+        >
+            <div id="card-inner" class="relative w-full h-full preserve-3d rounded-3xl electric-border">
+                
+                <div class="absolute w-full h-full bg-neutral-900 rounded-3xl p-8 flex flex-col justify-center items-center text-center backface-hidden border-2 border-yellow-500">
+                    <span class="absolute top-4 left-6 text-[10px] text-yellow-500 font-mono tracking-widest">// LOOP_STRUCTURE</span>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-black text-white leading-tight uppercase italic"></h2>
+                    <div class="mt-8 opacity-60">
+                        <i data-lucide="zap" class="w-8 h-8 text-yellow-400 animate-bounce"></i>
+                    </div>
+                </div>
+
+                <div class="absolute w-full h-full bg-white rounded-3xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border-2 border-red-500">
+                    <span class="absolute top-4 left-6 text-[10px] text-red-600 font-mono tracking-widest">// EXECUTION_LOGIC</span>
+                    <p id="answer-text" class="text-xl md:text-2xl text-neutral-900 font-bold italic leading-relaxed"></p>
+                </div>
+            </div>
+        </button>
+
+        <div class="flex gap-4 justify-center mb-10">
+            <button onclick="prevCard()" class="bg-neutral-900 hover:bg-neutral-800 active:scale-95 transition-all text-white font-bold py-3 px-7 rounded-2xl shadow-lg flex items-center gap-2 border border-yellow-500/40">
+                <i data-lucide="arrow-left" class="text-yellow-400"></i> Prev
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-neutral-100 active:scale-95 transition-all text-neutral-900 font-bold py-3 px-7 rounded-2xl shadow-lg flex items-center gap-2 border border-red-500">
+                Next <i data-lucide="arrow-right" class="text-red-600"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-neutral-800 h-3 rounded-full overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-yellow-400 to-red-600 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div class="mt-12 flex justify-between items-center text-[10px] font-mono text-neutral-500 uppercase tracking-widest">
+            <span>[Space/Enter] Flip</span>
+            <span class="text-red-500 animate-pulse">Critical Knowledge</span>
+            <span>[Arrows] Shift</span>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the primary function of the 'for' loop?", answer: "To iterate over a list of words or items and execute a set of commands for each item in that list." },
+            { question: "What is the basic syntax of a bash 'for' loop?", answer: "for variable in list; do commands; done" },
+            { question: "How does the shell handle the 'list' in a for loop?", answer: "The shell treats each space-separated word in the list as a separate item to iterate over." },
+            { question: "What is the result of 'for i in {1..5}'?", answer: "The loop will execute 5 times, with the variable 'i' taking the values 1, 2, 3, 4, and 5." },
+            { question: "How do you perform a C-style for loop in bash?", answer: "Using double parentheses: for (( i=0; i<5; i++ )); do commands; done" },
+            { question: "What happens if the 'in list' part is omitted?", answer: "The loop defaults to iterating over the positional parameters ($1, $2, etc.) passed to the script." },
+            { question: "What character allows you to specify a list of files (globbing)?", answer: "The asterisk wildcard (*), e.g., 'for file in *.txt; do ...'" },
+            { question: "Why is quoting variables like \"$@\" important in for loops?", answer: "It ensures that arguments containing spaces are treated as a single item rather than being split into multiple words." },
+            { question: "What does the 'break' command do in a loop?", answer: "It immediately terminates the loop and moves control to the next command after the 'done' keyword." },
+            { question: "What does the 'continue' command do?", answer: "It skips the remainder of the current loop iteration and moves to the next item in the list." },
+            { question: "Which variable is used for word splitting in a 'for' loop?", answer: "The IFS (Internal Field Separator) variable, which defaults to space, tab, and newline." },
+            { question: "How can you loop through the lines of a command's output?", answer: "By using command substitution: for item in $(command); do ... (Note: beware of word splitting)." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const flashcardToggle = document.getElementById('flashcard-toggle');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') nextCard();
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') prevCard();
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                flipCard();
+            }
+        });
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Iteration: ${String(currentIndex + 1).padStart(2, '0')} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>f

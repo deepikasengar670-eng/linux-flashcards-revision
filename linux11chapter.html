@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 11 Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Linux Command Line</h1>
+            <p class="text-gray-600 mb-4">Chapter 11: The Environment</p>
+            <div id="card-counter" class="inline-block bg-indigo-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 15
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-blue-50">
+                    <p class="text-sm uppercase tracking-widest text-indigo-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-indigo-600 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-indigo-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-indigo-100 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-blue-50 active:scale-95 transition-all text-indigo-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-blue-50 active:scale-95 transition-all text-indigo-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-blue-50 active:scale-95 transition-all text-indigo-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-white/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-indigo-800/60 text-sm italic">
+            <p>Variables, startup files, and customizing your shell</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is stored in the environment?", answer: "The environment stores data about the system and current user session, such as search paths (PATH), usernames, and home directory locations." },
+            { question: "What is the difference between shell and environment variables?", answer: "Shell variables are local to the current shell. Environment variables are inherited by child processes (subshells) of the shell." },
+            { question: "How do you view a list of all environment variables?", answer: "Use the 'printenv' command to see environment variables or 'set' to see both shell and environment variables." },
+            { question: "What does the 'export' command do?", answer: "The 'export' command makes a shell variable an environment variable so that it can be inherited by child processes." },
+            { question: "What is the 'PATH' variable?", answer: "A colon-separated list of directories that the shell searches when looking for executable programs." },
+            { question: "What is a shell startup file?", answer: "Scripts that are executed automatically when a shell starts to establish the initial environment (e.g., .bash_profile, .bashrc)." },
+            { question: "What is the purpose of the '.bashrc' file?", answer: "Used for non-login shells to set aliases and define variables that should be available in every terminal session." },
+            { question: "What does the 'alias' command do in the environment?", answer: "Creates a shorthand or 'nickname' for a complex command (e.g., alias ll='ls -l')." },
+            { question: "How do you apply changes made to '.bashrc' immediately?", answer: "Use the 'source' command followed by the filename: 'source ~/.bashrc' or '. ~/.bashrc'." },
+            { question: "What is the 'EDITOR' environment variable?", answer: "Specifies the default text editor that command-line programs (like 'git' or 'crontab') should use." },
+            { question: "What is the 'HOME' variable?", answer: "Contains the absolute pathname of the current user's home directory." },
+            { question: "What is the 'SHELL' variable?", answer: "Contains the pathname of the current shell program being used (usually /bin/bash)." },
+            { question: "How can you permanently remove an alias?", answer: "You must delete the alias definition from your '.bashrc' or '.bash_profile' file." },
+            { question: "What are hidden files (like '.bashrc') called?", answer: "These are often referred to as 'dot files' because their names begin with a period character." },
+            { question: "What is the Internal Field Separator (IFS)?", answer: "A shell variable that defines how the shell splits words and separates fields (defaults to space, tab, and newline)." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

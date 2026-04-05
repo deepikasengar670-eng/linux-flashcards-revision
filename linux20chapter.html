@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 20 Flashcards - Text Processing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 to-teal-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-teal-900 mb-2">Linux Command Line</h1>
+            <p class="text-teal-700 mb-4">Chapter 20: Text Processing</p>
+            <div id="card-counter" class="inline-block bg-emerald-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 15
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-emerald-100">
+                    <p class="text-sm uppercase tracking-widest text-emerald-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-slate-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-emerald-700 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-emerald-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-emerald-300 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-emerald-50 active:scale-95 transition-all text-emerald-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-emerald-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-emerald-50 active:scale-95 transition-all text-emerald-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-emerald-200">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-emerald-50 active:scale-95 transition-all text-emerald-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-emerald-200">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-emerald-200/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-emerald-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-teal-800/60 text-sm italic">
+            <p>Mastering the tools to slice, dice, and transform text data</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What does the 'sort' command do?", answer: "It sorts the lines of text files or standard input alphabetically by default, and sends the results to standard output." },
+            { question: "How do you perform a numeric sort with 'sort'?", answer: "Use the '-n' (or '--numeric-sort') option to sort based on the numeric value of strings rather than their character order." },
+            { question: "What is the function of the 'uniq' command?", answer: "It removes duplicate lines from a sorted file or input. Note: Input must be sorted first for uniq to identify adjacent duplicates." },
+            { question: "What does 'cut' do in text processing?", answer: "It extracts (removes) specific sections from each line of a file, typically based on character positions or fields." },
+            { question: "How do you specify a different field delimiter for 'cut'?", answer: "Use the '-d' option followed by the character, such as -d ':' for colon-delimited files like /etc/passwd." },
+            { question: "What is the purpose of the 'paste' command?", answer: "It does the opposite of cut by merging lines from multiple files into a single stream, adding columns side-by-side." },
+            { question: "What does the 'join' command do?", answer: "It merges lines from two files based on a common 'key' field, similar to a join operation in a relational database." },
+            { question: "How does 'comm' compare two files?", answer: "It compares two sorted files line-by-line and outputs three columns: unique to file1, unique to file2, and common to both." },
+            { question: "What is the primary use of the 'diff' command?", answer: "It detects the differences between files or entire source code trees, often used to create 'patches'." },
+            { question: "What does the 'patch' program do?", answer: "It applies the changes listed in a diff file to an original file to 'patch' it to a newer version." },
+            { question: "What is 'tr' used for?", answer: "Transliteration: It translates or deletes specific characters from standard input (e.g., converting lowercase to uppercase)." },
+            { question: "What is 'sed'?", answer: "A Stream Editor used for filtering and transforming text. It is highly powerful and often used for non-interactive search-and-replace." },
+            { question: "What is the basic syntax for a search-and-replace in 'sed'?", answer: "sed 's/regexp/replacement/' file. The 's' indicates the substitution command." },
+            { question: "What does the 'aspell' command do?", answer: "It is an interactive spellchecker used to find and correct spelling errors in text files." },
+            { question: "What does 'sort -r' do?", answer: "It reverses the order of the sort, producing descending results instead of ascending." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

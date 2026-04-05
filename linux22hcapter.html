@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 22 Flashcards - Printing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 to-cyan-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-slate-900 mb-2">Linux Command Line</h1>
+            <p class="text-slate-700 mb-4">Chapter 22: Printing</p>
+            <div id="card-counter" class="inline-block bg-cyan-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 12
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-cyan-100">
+                    <p class="text-sm uppercase tracking-widest text-cyan-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-slate-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-cyan-700 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-cyan-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-cyan-300 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-cyan-50 active:scale-95 transition-all text-cyan-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-cyan-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-cyan-50 active:scale-95 transition-all text-cyan-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-cyan-200">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-cyan-50 active:scale-95 transition-all text-cyan-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-cyan-200">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-cyan-200/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-cyan-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-slate-800/60 text-sm italic">
+            <p>Managing print jobs and formatting files for hard copy</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the primary command used to send a print job in Berkeley-style (BSD) systems?", answer: "The 'lpr' command is used to print files in the Berkeley printing system." },
+            { question: "Which command is used to send print jobs in System V-style systems?", answer: "The 'lp' command is the System V equivalent to 'lpr'." },
+            { question: "How do you view the status of the print queue in a BSD system?", answer: "Use the 'lpq' command to see the jobs currently waiting in the printer queue." },
+            { question: "Which command displays the status of the printing system in System V?", answer: "The 'lpstat' command provides status information about printers and jobs." },
+            { question: "How do you cancel a print job in System V?", answer: "Use the 'cancel' command followed by the job ID." },
+            { question: "Which command is used to remove a job from the print queue in BSD?", answer: "The 'lprm' command removes specified jobs from the queue." },
+            { question: "What does the 'pr' command do in the context of printing?", answer: "It formats text files for printing, often adding headers, footers, and page numbers." },
+            { question: "What is 'a2ps' used for?", answer: "It stands for 'anything to PostScript'. It formats various file types (like text or code) into PostScript for printing." },
+            { question: "What is the 'CUPS' system?", answer: "Common Unix Printing System: the modern standard printing layer for Linux that supports both BSD and System V commands." },
+            { question: "How do you specify a specific printer when using 'lpr'?", answer: "Use the -P option, for example: 'lpr -P printer_name file.txt'." },
+            { question: "What is a 'Ghostscript' in Linux printing?", answer: "It is an interpreter for PostScript and PDF that helps translate these languages into dots that a non-PostScript printer can understand." },
+            { question: "How can you check if a printer is accepting jobs in System V?", answer: "Use 'lpstat -a' to see which printers are currently accepting requests." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

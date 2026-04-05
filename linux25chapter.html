@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 25 Flashcards - Starting a Project</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-tr from-rose-100 via-fuchsia-100 to-amber-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-rose-600 mb-2">
+                Linux Command Line
+            </h1>
+            <p class="text-slate-700 font-medium mb-4">Chapter 25: Starting a Project</p>
+            <div id="card-counter" class="inline-block bg-indigo-600 text-white px-5 py-2 rounded-full text-sm font-bold shadow-lg animate-bounce">
+                Card 1 of 12
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-3xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-3xl p-8 flex flex-col justify-center items-center text-center backface-hidden border-4 border-yellow-400">
+                    <p class="text-sm uppercase tracking-tighter text-teal-500 font-black mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-extrabold text-pink-500 leading-tight px-4"></h2>
+                    <p class="text-slate-400 text-xs mt-10 flex items-center gap-2 font-mono">
+                        <i data-lucide="zap" class="w-4 h-4 text-yellow-500"></i> Tap to Reveal
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-slate-900 rounded-3xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border-4 border-lime-400">
+                    <p class="text-sm uppercase tracking-widest text-lime-400 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-cyan-300 font-semibold leading-relaxed"></p>
+                    <p class="text-slate-500 text-xs mt-10">Tap to go back</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-gradient-to-r from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 active:scale-90 transition-all text-white font-black py-4 px-8 rounded-2xl shadow-xl flex items-center gap-2">
+                <i data-lucide="arrow-left-circle"></i> PREV
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-slate-100 active:rotate-180 transition-all text-indigo-600 font-black py-4 px-8 rounded-2xl shadow-xl border-b-4 border-indigo-200">
+                <i data-lucide="refresh-ccw"></i>
+            </button>
+
+            <button onclick="nextCard()" class="bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-500 hover:to-blue-600 active:scale-90 transition-all text-white font-black py-4 px-8 rounded-2xl shadow-xl flex items-center gap-2">
+                NEXT <i data-lucide="arrow-right-circle"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden shadow-inner border border-white">
+            <div id="progress-bar" class="bg-gradient-to-r from-yellow-400 via-rose-500 to-purple-600 h-full transition-all duration-700 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-slate-500 text-xs font-bold uppercase tracking-widest">
+            <p>Coding with Color and Logic</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the focus of Chapter 25?", answer: "Moving beyond simple one-line commands to building functional, well-structured shell scripts that resemble a real project." },
+            { question: "What are 'variables' in a shell script?", answer: "Containers used to store data, like strings or numbers, that can be referenced and manipulated throughout the script." },
+            { question: "How do you assign a value to a variable?", answer: "variable_name=value (Note: No spaces are allowed around the equals sign)." },
+            { question: "What is a 'constant'?", answer: "A variable whose value is intended to remain unchanged throughout the execution of a script, often written in UPPERCASE." },
+            { question: "What does the 'here document' syntax (<<) do?", answer: "It allows you to include multiple lines of text directly within a script for input into a command." },
+            { question: "What is the purpose of using variables for repeated strings?", answer: "It makes scripts easier to maintain; if a value changes, you only have to update it in one place." },
+            { question: "Why is indentation important in scripts?", answer: "While the shell doesn't require it, it makes the structure (like loops or blocks) much easier for humans to read." },
+            { question: "What is a 'shell function'?", answer: "A group of commands that are assigned a name and can be executed multiple times within a script like a mini-program." },
+            { question: "What is the 'local' keyword used for in functions?", answer: "It ensures a variable exists only inside the function, preventing it from accidentally changing variables elsewhere in the script." },
+            { question: "What is the benefit of breaking a script into functions?", answer: "It improves organization and allows you to test small parts of the script independently." },
+            { question: "How do you call a function in a script?", answer: "Simply type the function name on a line, just like any other command." },
+            { question: "What does a good script 'header' contain?", answer: "The shebang line, author information, date, and a brief description of what the script does." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

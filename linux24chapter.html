@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 24 Flashcards - Your First Script</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-slate-800 mb-2">Linux Command Line</h1>
+            <p class="text-slate-600 mb-4">Chapter 24: Writing Your First Script</p>
+            <div id="card-counter" class="inline-block bg-slate-800 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 12
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-pink-100">
+                    <p class="text-sm uppercase tracking-widest text-pink-500 font-bold mb-6 italic">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-pink-600 leading-tight px-4"></h2>
+                    <p class="text-slate-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border border-purple-200">
+                    <p class="text-sm uppercase tracking-widest text-purple-500 font-bold mb-6 italic">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-purple-700 font-medium leading-relaxed"></p>
+                    <p class="text-slate-400 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-gradient-to-r from-pink-500 to-purple-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-slate-500 text-sm italic">
+            <p>Automating tasks with shell scripts</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is a shell script?", answer: "A file containing a series of commands that the shell reads and carries out as if they were entered directly on the command line." },
+            { question: "What is the first thing you need to do to create a script?", answer: "Write the script using a text editor, typically starting with a 'shebang' line." },
+            { question: "What is a 'shebang' (#!/bin/bash)?", answer: "A special sequence at the start of a script that tells the kernel which interpreter to use to execute the file." },
+            { question: "How do you make a script file executable?", answer: "Use the 'chmod' command, typically with permissions like 755 (everyone) or 700 (owner only)." },
+            { question: "Why must you use an explicit path (like ./) to run a script in the current directory?", answer: "The shell only searches directories listed in the PATH variable; by default, the current directory is not included for security reasons." },
+            { question: "Where is a good traditional location for personal scripts?", answer: "The '~/bin' directory within your home folder." },
+            { question: "What variable contains the list of directories the shell searches for programs?", answer: "The PATH environment variable." },
+            { question: "How do you add your personal bin directory to your PATH?", answer: "Add 'export PATH=~/bin:\"$PATH\"' to your .bashrc file." },
+            { question: "What does the 'source' (or .) command do?", answer: "It reads a specified file of shell commands and treats them as input from the keyboard in the current shell session." },
+            { question: "Why should you use long option names in scripts?", answer: "Long options (like --directory) provide better readability and ease of maintenance compared to short options." },
+            { question: "How can you spread long commands over multiple lines in a script?", answer: "Use line continuations by adding a backslash (\\) at the end of the line before the newline." },
+            { question: "What is the benefit of syntax highlighting in a text editor for scripting?", answer: "It helps spot common errors by color-coding different elements like variables, strings, and commands." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

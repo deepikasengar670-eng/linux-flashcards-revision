@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 9: Permissions - Complete Deck</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .flip-card { perspective: 1000px; }
+        .flip-card-inner { transition: transform 0.6s; transform-style: preserve-3d; position: relative; width: 100%; height: 100%; }
+        .is-flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { 
+            backface-visibility: hidden; 
+            -webkit-backface-visibility: hidden; 
+            position: absolute; 
+            inset: 0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 2rem;
+            border-radius: 1.5rem;
+            text-align: center;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-950 min-h-screen flex flex-col items-center justify-center p-4 font-sans text-slate-100">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-emerald-400 mb-1">Permissions & Identities</h1>
+            <p class="text-slate-500 text-sm uppercase tracking-widest font-semibold">Linux Chapter 9 Full Study Guide</p>
+            <div id="progress-text" class="inline-block bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-4 py-1 rounded-full text-xs mt-4">
+                Card 1 of 30
+            </div>
+        </div>
+
+        <div id="card-container" class="flip-card w-full h-[450px] cursor-pointer">
+            <div class="flip-card-inner shadow-2xl">
+                <div class="flip-card-front bg-slate-900 border-2 border-slate-800">
+                    <div id="card-category" class="text-emerald-500 text-xs font-black uppercase mb-6 tracking-[0.2em]">User Identity</div>
+                    <h2 id="card-question" class="text-2xl font-bold leading-snug px-4 text-slate-200">What command displays your current User ID (UID) and Group ID (GID)?</h2>
+                    <div class="mt-12 text-slate-600 text-xs flex items-center space-x-2">
+                        <i data-lucide="mouse-pointer-2" size="14"></i>
+                        <span>Click to reveal permission details</span>
+                    </div>
+                </div>
+                <div class="flip-card-back bg-emerald-700 border-2 border-emerald-500">
+                    <h2 class="text-xs font-black mb-6 uppercase tracking-widest text-emerald-200">Answer / Explanation</h2>
+                    <p id="card-answer" class="text-xl font-medium leading-relaxed text-white">The 'id' command.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mt-8">
+            <button onclick="prevCard()" class="flex items-center justify-center bg-slate-900 hover:bg-slate-800 py-5 rounded-2xl border border-slate-800 transition-all active:scale-95 group">
+                <i data-lucide="chevron-left" class="group-hover:text-emerald-400 transition-colors"></i>
+            </button>
+            <button onclick="resetCard()" class="flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 py-5 rounded-2xl transition-all active:rotate-180 shadow-lg shadow-emerald-900/20">
+                <i data-lucide="refresh-cw" class="text-white"></i>
+            </button>
+            <button onclick="nextCard()" class="flex items-center justify-center bg-slate-900 hover:bg-slate-800 py-5 rounded-2xl border border-slate-800 transition-all active:scale-95 group">
+                <i data-lucide="chevron-right" class="group-hover:text-emerald-400 transition-colors"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-900 rounded-full h-2 mt-10 overflow-hidden border border-slate-800 p-0.5">
+            <div id="progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-700 shadow-[0_0_15px_rgba(16,185,129,0.4)]" style="width: 3%"></div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { cat: "Identity", q: "What command displays your current User ID (UID) and Group ID (GID)?", a: "The 'id' command." },
+            { cat: "System Files", q: "Where are user accounts defined in Linux?", a: "/etc/passwd" },
+            { cat: "System Files", q: "Which file holds group definitions?", a: "/etc/group" },
+            { cat: "System Files", q: "Which file contains encrypted user passwords?", a: "/etc/shadow" },
+            { cat: "File Types", q: "What does the attribute '-' mean in an 'ls -l' listing?", a: "A regular file." },
+            { cat: "File Types", q: "What does the attribute 'd' mean in an 'ls -l' listing?", a: "A directory." },
+            { cat: "File Types", q: "What does the attribute 'l' mean in an 'ls -l' listing?", a: "A symbolic link." },
+            { cat: "Permissions", q: "What are the 3 sets of permissions in the file mode?", a: "Owner, Group, and World (Everybody Else)." },
+            { cat: "Permissions", q: "What does 'r' (read) permission allow for a DIRECTORY?", a: "It allows the directory's contents to be listed (if 'x' is also set)." },
+            { cat: "Permissions", q: "What does 'w' (write) permission allow for a DIRECTORY?", a: "It allows files within the directory to be created, deleted, and renamed (if 'x' is also set)." },
+            { cat: "Permissions", q: "What does 'x' (execute) permission allow for a DIRECTORY?", a: "It allows the directory to be entered (e.g., 'cd' into it)." },
+            { cat: "Commands", q: "Which command is used to change file permissions?", a: "chmod" },
+            { cat: "Octal Mode", q: "What is the octal value for 'rwx'?", a: "7" },
+            { cat: "Octal Mode", q: "What is the octal value for 'rw-'?", a: "6" },
+            { cat: "Octal Mode", q: "What is the octal value for 'r-x'?", a: "5" },
+            { cat: "chmod Symbolic", q: "How would you add execute permission for the owner only using symbolic notation?", a: "chmod u+x filename" },
+            { cat: "chmod Symbolic", q: "How would you remove write permission for Group and World?", a: "chmod go-w filename" },
+            { cat: "Masking", q: "What command sets the default permissions for newly created files?", a: "umask" },
+            { cat: "Masking", q: "If umask is 0002, what permission is being REMOVED from the World?", a: "The Write (w) permission." },
+            { cat: "Special", q: "What is the 'setuid' bit (octal 4000)?", a: "When set on an executable, the program runs with the privileges of the file's OWNER (often root)." },
+            { cat: "Special", q: "What is the 'sticky bit' (octal 1000)?", a: "Applied to a directory, it prevents users from deleting files unless they own the file or directory (used in /tmp)." },
+            { cat: "Identity Change", q: "What is the difference between 'su' and 'su -'?", a: "'su -' starts a login shell, loading the user's environment and changing to their home directory." },
+            { cat: "Identity Change", q: "What is the main benefit of 'sudo' over 'su'?", a: "Users use their OWN password to authenticate, and administrators can limit which specific commands they can run." },
+            { cat: "Ownership", q: "Which command changes the owner of a file?", a: "chown (Requires superuser privileges)." },
+            { cat: "Ownership", q: "How do you change both owner and group simultaneously with 'chown'?", a: "chown user:group filename" },
+            { cat: "Ownership", q: "How do you change ONLY the group of a file using 'chown'?", a: "chown :group filename" },
+            { cat: "Shared Folders", q: "Which special bit should be set on a shared directory to ensure new files belong to the directory's group?", a: "The 'setgid' bit (chmod g+s)." },
+            { cat: "Security", q: "What command is used to change your own login password?", a: "passwd" },
+            { cat: "System Users", q: "What is the UID of the superuser (root)?", a: "0" },
+            { cat: "Permissions", q: "What does the mode '755' mean in human-readable terms?", a: "rwxr-xr-x (Owner: all; Group/World: read and execute)." }
+        ];
+
+        let currentIndex = 0;
+        const container = document.getElementById('card-container');
+        
+        function updateCard() {
+            container.classList.remove('is-flipped');
+            setTimeout(() => {
+                document.getElementById('card-category').innerText = flashcards[currentIndex].cat;
+                document.getElementById('card-question').innerText = flashcards[currentIndex].q;
+                document.getElementById('card-answer').innerText = flashcards[currentIndex].a;
+                document.getElementById('progress-text').innerText = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                document.getElementById('progress-bar').style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+                lucide.createIcons();
+            }, 150);
+        }
+
+        function nextCard() { currentIndex = (currentIndex + 1) % flashcards.length; updateCard(); }
+        function prevCard() { currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length; updateCard(); }
+        function resetCard() { container.classList.remove('is-flipped'); }
+        container.addEventListener('click', () => container.classList.toggle('is-flipped'));
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        updateCard();
+    </script>
+</body>
+</html>

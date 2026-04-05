@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 28 Flashcards - Reading Keyboard Input</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-neutral-900 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">Linux Command Line</h1>
+            <p class="text-neutral-400 mb-4">Chapter 28: Reading Keyboard Input</p>
+            <div id="card-counter" class="inline-block bg-neutral-800 text-cyan-400 px-4 py-2 rounded-full text-sm font-mono border border-neutral-700 shadow-lg">
+                CARD: 01 / 12
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-neutral-800 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-neutral-700">
+                    <p class="text-sm uppercase tracking-widest text-cyan-500 font-bold mb-6 italic">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-white leading-tight px-4"></h2>
+                    <p class="text-neutral-500 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-4 h-4"></i> Click to execute
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-black rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border border-cyan-900/50">
+                    <p class="text-sm uppercase tracking-widest text-neutral-400 font-bold mb-6 italic">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-cyan-100 font-medium leading-relaxed"></p>
+                    <p class="text-neutral-600 text-xs mt-10 opacity-70">Click to return to input</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-neutral-600">
+                <i data-lucide="chevron-left"></i> PREV
+            </button>
+
+            <button onclick="resetCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-neutral-600">
+                <i data-lucide="rotate-cw"></i> RESET
+            </button>
+
+            <button onclick="nextCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-neutral-600">
+                NEXT <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-neutral-800 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-cyan-600 h-full transition-all duration-500 rounded-full shadow-[0_0_15px_rgba(8,145,178,0.5)]" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-neutral-600 text-sm italic">
+            <p>Adding interactivity and standard input to scripts</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the primary function of the 'read' builtin?", answer: "It is used to read a single line of standard input and assign the results to one or more shell variables." },
+            { question: "What happens if 'read' is given multiple variables but the user enters more words?", answer: "The final variable receives all the remaining words on the input line." },
+            { question: "Where is input stored if no variable name is provided to 'read'?", answer: "It is automatically stored in the built-in shell variable 'REPLY'." },
+            { question: "What does the '-p' option in 'read' do?", answer: "It allows you to provide a prompt string that is displayed before the input is taken." },
+            { question: "Which 'read' option is used for silent mode (e.g., password input)?", answer: "The '-s' option, which prevents the typed characters from being echoed to the display." },
+            { question: "What does the '-t' option do in a 'read' command?", answer: "It sets a timeout in seconds; if the user doesn't respond in time, the command terminates with a non-zero exit status." },
+            { question: "What is 'IFS' and what is its default value?", answer: "Internal Field Separator; it determines how 'read' splits words. Defaults to space, tab, and newline." },
+            { question: "How can you use 'read' to process a file line by line?", answer: "By using redirection ('<') or combining it with a 'while' loop to read from standard input." },
+            { question: "Why is 'input validation' critical in interactive scripts?", answer: "To ensure the program handles unexpected or 'malicious' data gracefully and avoids logical errors or crashes." },
+            { question: "What is a 'here string' (<<<) used for with 'read'?", answer: "It allows you to feed a single string into the standard input of the 'read' command." },
+            { question: "What does the '-n' option in 'read' specify?", answer: "It limits input to a specific number of characters rather than an entire line." },
+            { question: "What is a common use for 'read' in creating menus?", answer: "Presenting a list of choices and capturing the user's selection into a variable for decision-making logic." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `CARD: ${String(currentIndex + 1).padStart(2, '0')} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

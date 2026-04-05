@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Navigation Flashcards - Chapter 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 to-teal-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Linux Command Line</h1>
+            <p class="text-gray-600 mb-4">Chapter 2: Navigation</p>
+            <div id="card-counter" class="inline-block bg-emerald-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 20
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-emerald-50">
+                    <p class="text-sm uppercase tracking-widest text-emerald-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-emerald-600 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-emerald-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-emerald-100 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-emerald-50 active:scale-95 transition-all text-emerald-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-emerald-50 active:scale-95 transition-all text-emerald-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-emerald-50 active:scale-95 transition-all text-emerald-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-emerald-200/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-emerald-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-emerald-800/60 text-sm italic">
+            <p>Mastering the Linux File System</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the Linux file system tree?", answer: "A hierarchical organization of files and directories starting from the root directory (/). It resembles an inverted tree." },
+            { question: "What is the root directory in Linux?", answer: "The top-level directory represented by a single forward slash '/'. All other files and directories are contained within it." },
+            { question: "What is the current working directory?", answer: "The directory you are currently in. Commands you run will be executed from this location." },
+            { question: "What does the 'pwd' command show?", answer: "Stands for 'Print Working Directory'. It displays the full pathname of the current directory you are in." },
+            { question: "What is an absolute pathname?", answer: "A path that starts from the root (/) and specifies the exact location, e.g., /home/user/docs." },
+            { question: "What is a relative pathname?", answer: "A path relative to your current directory, not starting with / (e.g., documents/file.txt)." },
+            { question: "What does '..' mean in a pathname?", answer: "Represents the parent directory (one level up in the file system tree)." },
+            { question: "What does '.' mean in a pathname?", answer: "Represents the current directory. Often used to run scripts in the current folder." },
+            { question: "What does '~' represent?", answer: "The home directory of the current user (e.g., /home/username)." },
+            { question: "What does 'cd -' do?", answer: "Changes to the previous directory you were in. Acts as a toggle between two locations." },
+            { question: "What does 'cd' with no arguments do?", answer: "Changes to your home directory. Equivalent to 'cd ~'." },
+            { question: "What is a common directory structure?", answer: "/ (root), /home (users), /etc (config), /bin (binaries), /usr (apps), /var (logs)." },
+            { question: "Difference between absolute and relative paths?", answer: "Absolute starts with '/' (fixed location); Relative starts from where you are (depends on context)." },
+            { question: "How do you list directory contents?", answer: "Use the 'ls' command. Options include -l (long format) and -a (show hidden files)." },
+            { question: "Why is current working directory important?", answer: "Because relative paths depend on it; knowing where you are prevents errors in command execution." },
+            { question: "How to navigate home from anywhere?", answer: "Type 'cd' or 'cd ~' in the terminal." },
+            { question: "What command shows hidden files?", answer: "'ls -a' shows all files, including those starting with a dot (.)." },
+            { question: "How to go up two directories?", answer: "Use 'cd ../..' to move up two levels in the hierarchy." },
+            { question: "What is the 'ls -l' command?", answer: "Shows a long format listing with permissions, owner, size, and modification date." },
+            { question: "Fastest way to switch between two directories?", answer: "Use the 'cd -' command to toggle back and forth." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            // Revert flip state
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            // Short delay to update text while card is facing front
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+
+        // Initialize
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

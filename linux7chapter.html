@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 7 Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-yellow-50 to-amber-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Linux Command Line</h1>
+            <p class="text-gray-600 mb-4">Chapter 7: Seeing the World as the Shell Sees It</p>
+            <div id="card-counter" class="inline-block bg-yellow-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 26
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-yellow-50">
+                    <p class="text-sm uppercase tracking-widest text-yellow-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-yellow-600 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-yellow-100 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-yellow-100 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-yellow-50 active:scale-95 transition-all text-yellow-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-yellow-50 active:scale-95 transition-all text-yellow-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-yellow-50 active:scale-95 transition-all text-yellow-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-white/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-yellow-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-yellow-800/60 text-sm italic">
+            <p>Mastering Shell Expansions and Quoting</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is expansion in the context of the shell?", answer: "Expansion is when the shell interprets special characters and replaces them with values (like wildcards or variables) before executing the command." },
+            { question: "What is pathname expansion (globbing)?", answer: "Using wildcards (*, ?, []) to match filenames. The shell expands these into a list of matching files before the command runs." },
+            { question: "What happens if a glob pattern doesn't match any files?", answer: "By default, the pattern is used literally. If no .txt files exist, 'ls *.txt' looks for a file actually named '*.txt'." },
+            { question: "What is tilde expansion?", answer: "The ~ character expands to the user's home directory. ~root expands to the root user's home directory." },
+            { question: "What is arithmetic expansion?", answer: "The $((expression)) syntax used to evaluate integer math. Example: echo $((2+2)) outputs 4." },
+            { question: "How do you use arithmetic expansion in practice?", answer: "Useful for scripts, like incrementing a counter: count=$((count+1)). It only supports integer arithmetic." },
+            { question: "What is brace expansion?", answer: "Creates multiple strings from a pattern inside {}. Example: mkdir {dirA,dirB} creates two separate folders." },
+            { question: "What are practical uses for brace expansion?", answer: "Batch operations, like creating a complex folder structure: mkdir -p project/{src,bin,docs}." },
+            { question: "What is parameter expansion?", answer: "Replacing variables with their values using $var or ${var}. The curly braces help prevent ambiguity." },
+            { question: "What are some parameter expansion techniques?", answer: "Advanced tricks like ${var:-default} (use default if empty) or ${var#pattern} (remove prefix)." },
+            { question: "What is command substitution?", answer: "Executing a command and using its output as an argument. Syntax: $(command) or the older `command`." },
+            { question: "How do you use command substitution?", answer: "Nesting commands, like: cp file.txt file.txt.$(date +%F) to add a date suffix to a copy." },
+            { question: "What is quoting and why is it important?", answer: "Quoting prevents the shell from expanding special characters, allowing you to pass them literally to a command." },
+            { question: "What do single quotes do?", answer: "They preserve the literal value of every character inside them. No expansion (variables, etc.) occurs." },
+            { question: "What do double quotes do?", answer: "They preserve most literals but still allow variable expansion ($), command substitution ($()), and escaping (\\)." },
+            { question: "What characters are special inside double quotes?", answer: "$, \\, and ` remain special. This allows you to include variables or command results within a string." },
+            { question: "What does escaping with backslash do?", answer: "The backslash (\\) prevents the very next character from being interpreted as a special shell character." },
+            { question: "What are backslash escape sequences?", answer: "Special codes like \\n (newline) or \\t (tab) used within strings, often interpreted by echo -e." },
+            { question: "What is the $'...' quoting syntax?", answer: "ANSI-C quoting that allows escape sequences like \\n to be interpreted without needing extra flags like -e." },
+            { question: "How do you include quotes within quoted strings?", answer: "Place single quotes inside double quotes, or use a backslash to escape a double quote inside double quotes." },
+            { question: "What is the order of expansion in the shell?", answer: "1. Braces, 2. Tilde, 3. Parameters, 4. Command sub, 5. Arithmetic, 6. Pathnames, 7. Word splitting." },
+            { question: "What is word splitting?", answer: "The process where the shell splits unquoted expansion results into separate arguments based on whitespace." },
+            { question: "Difference between: $var, \"$var\", '$var'?", answer: "Unquoted: expands/splits; Double: expands/keeps as one; Single: no expansion (literal string)." },
+            { question: "How do you prevent unwanted expansion?", answer: "Use single quotes for total literals or backslashes for specific characters like \\*." },
+            { question: "Practical example of combining expansions?", answer: "mkdir project_$(date +%Y)/{code,data} - uses command substitution and brace expansion together." },
+            { question: "How do you echo special characters safely?", answer: "Use printf '%s\\n' \"$var\" or use single quotes to wrap the special characters." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 36 Flashcards - Exotic Numbers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Exotic Glow animation */
+        @keyframes exotic-glow {
+            0% { box-shadow: 0 0 15px #f59e0b; border-color: #f59e0b; }
+            50% { box-shadow: 0 0 35px #ea580c; border-color: #ea580c; }
+            100% { box-shadow: 0 0 15px #f59e0b; border-color: #f59e0b; }
+        }
+        .exotic-border {
+            animation: exotic-glow 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#121212] flex items-center justify-center p-4 overflow-hidden">
+
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 opacity-20">
+        <div class="absolute -top-20 -left-20 w-80 h-80 bg-amber-500 rounded-full blur-[100px]"></div>
+        <div class="absolute -bottom-20 -right-20 w-80 h-80 bg-orange-600 rounded-full blur-[100px]"></div>
+    </div>
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-500 to-yellow-600 mb-2 uppercase">
+                EXOTIC_MATH_v36
+            </h1>
+            <p class="text-amber-200/50 font-mono text-sm tracking-[0.3em] uppercase">Chapter 36: Exotic Numbers</p>
+            <div id="card-counter" class="mt-4 inline-block bg-amber-500 text-black px-5 py-1 skew-x-[-15deg] font-black text-xs uppercase italic tracking-widest border-r-4 border-orange-700 shadow-lg">
+                BASE_CALC: 01 / 12
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="w-full h-96 cursor-pointer mb-10 perspective text-left focus:outline-none focus:ring-4 focus:ring-amber-400/30 rounded-3xl"
+            onclick="flipCard()"
+            aria-label="Flip card"
+            id="flashcard-toggle"
+        >
+            <div id="card-inner" class="relative w-full h-full preserve-3d rounded-3xl border-4 exotic-border">
+                
+                <div class="absolute w-full h-full bg-[#1e1e1e] rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden">
+                    <span class="absolute top-4 left-6 text-[10px] text-amber-400 font-mono tracking-widest">// RADIX_QUERY</span>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-black text-white leading-tight uppercase italic"></h2>
+                    <div class="mt-8">
+                        <i data-lucide="calculator" class="w-12 h-12 text-amber-500 animate-pulse"></i>
+                    </div>
+                </div>
+
+                <div class="absolute w-full h-full bg-amber-50 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <span class="absolute top-4 left-6 text-[10px] text-orange-700 font-mono tracking-widest">// COMPUTED_LOGIC</span>
+                    <p id="answer-text" class="text-xl md:text-2xl text-slate-900 font-bold italic leading-relaxed"></p>
+                </div>
+            </div>
+        </button>
+
+        <div class="flex gap-4 justify-center mb-10">
+            <button onclick="prevCard()" class="bg-[#2a2a2a] hover:bg-[#333] active:scale-90 transition-all text-amber-400 font-black py-3 px-8 rounded-2xl shadow-xl flex items-center gap-2 border border-amber-500/30">
+                <i data-lucide="arrow-left-circle"></i> PREV
+            </button>
+
+            <button onclick="nextCard()" class="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-90 transition-all text-white font-black py-3 px-8 rounded-2xl shadow-xl flex items-center gap-2">
+                NEXT <i data-lucide="arrow-right-circle"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-[#222] h-3 rounded-full overflow-hidden border border-neutral-800">
+            <div id="progress-bar" class="bg-gradient-to-r from-amber-400 to-orange-600 h-full transition-all duration-700" style="width: 0%"></div>
+        </div>
+
+        <div class="mt-12 flex justify-between items-center text-[10px] font-mono text-amber-200/40 uppercase tracking-widest">
+            <span>[Space] Flip</span>
+            <span class="text-orange-500">Beyond Base 10</span>
+            <span>[Arrows] Navigate</span>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the syntax for specifying a number in a specific base in Bash?", answer: "[base]#[number]. For example, 2#1010 represents decimal 10 in binary." },
+            { question: "How many bases does Bash arithmetic expansion support?", answer: "Bash supports bases from 2 up to 64." },
+            { question: "What is 'bc' and why is it used for exotic numbers?", answer: "It is an arbitrary precision calculator that handles floating-point math and very large numbers, which Bash cannot do natively." },
+            { question: "In 'bc', how do you set the number of decimal places for a calculation?", answer: "By setting the 'scale' variable. For example, 'scale=2; 10/3' returns 3.33." },
+            { question: "How do you perform base conversion using 'bc'?", answer: "By setting 'ibase' (input base) and 'obase' (output base) variables." },
+            { question: "What does the 'bc' expression 'obase=16; ibase=10; 255' return?", answer: "It returns 'FF', converting decimal 255 to hexadecimal." },
+            { question: "Can Bash handle floating-point numbers in $(( ))?", answer: "No. Bash arithmetic expansion only supports integers." },
+            { question: "What is the purpose of the 'dc' command?", answer: "It is a desk calculator that uses Reverse Polish Notation (RPN), often used for complex script-based math." },
+            { question: "What characters are used for bases 37-64 in Bash?", answer: "Upper-case letters, lower-case letters, '@', and '_' are used to represent values above 35." },
+            { question: "How can you feed a math expression into 'bc' within a script?", answer: "By using a pipe or a 'here string'. Example: bc <<< \"scale=4; 22/7\"." },
+            { question: "What is the default value of 'scale' in 'bc'?", answer: "The default scale is zero, meaning bc performs integer math unless scale is manually changed." },
+            { question: "How does Bash interpret a number starting with a zero (e.g., 010)?", answer: "Bash interprets it as an octal (Base 8) number. 010 equals decimal 8." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') nextCard();
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') prevCard();
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                flipCard();
+            }
+        });
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `BASE_CALC: ${String(currentIndex + 1).padStart(2, '0')} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

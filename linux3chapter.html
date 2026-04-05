@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Exploring Flashcards - Chapter 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Linux Command Line</h1>
+            <p class="text-gray-600 mb-4">Chapter 3: Exploring the System</p>
+            <div id="card-counter" class="inline-block bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 22
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-blue-50">
+                    <p class="text-sm uppercase tracking-widest text-blue-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-blue-600 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-blue-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-blue-100 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-blue-50 active:scale-95 transition-all text-blue-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-blue-50 active:scale-95 transition-all text-blue-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-blue-50 active:scale-95 transition-all text-blue-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-white/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-blue-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-blue-800/60 text-sm italic">
+            <p>Inspecting files, permissions, and links</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What does 'ls' stand for and what does it do?", answer: "Stands for 'list'. It displays the contents of directories. Without arguments, it lists the current directory." },
+            { question: "What's the difference between 'ls', 'ls -l', and 'ls -a'?", answer: "'ls' is a simple list, '-l' is long format (details), and '-a' shows all files including hidden ones (starting with a dot)." },
+            { question: "What do options and arguments mean in a command?", answer: "Options (flags) modify behavior (starting with - or --). Arguments are inputs like file paths. Example: 'ls -l /etc'." },
+            { question: "What does the long format output of 'ls -l' show?", answer: "File permissions, links, owner, group, size, last modification date, and filename." },
+            { question: "What does the first character in 'ls -l' indicate?", answer: "The file type: '-' for a regular file, 'd' for directory, and 'l' for symbolic link." },
+            { question: "What are the three permission sets in 'ls -l'?", answer: "Owner (user), Group, and Others. Each has Read (r), Write (w), and Execute (x) settings." },
+            { question: "What does the 'file' command do?", answer: "Examines a file and determines its type (e.g., ASCII text, data, or executable) regardless of its extension." },
+            { question: "How do you use the 'file' command?", answer: "Type 'file [filename]'. It will output a description of the file's contents." },
+            { question: "What is the 'less' command used for?", answer: "A pager program for viewing text files one screen at a time. It is faster and more powerful than 'more'." },
+            { question: "How do you navigate in 'less'?", answer: "Space: Next page; 'b': Back page; 'g': Start; 'G': End; '/': Search; 'q': Quit." },
+            { question: "What is a symbolic link (symlink)?", answer: "A special file that acts as a shortcut pointing to another file or directory path." },
+            { question: "How do you create a symbolic link?", answer: "Use 'ln -s [target] [link_name]'. The '-s' flag specifies it is symbolic." },
+            { question: "What does 'ls -l' show for a symbolic link?", answer: "It starts with 'l' and shows the link name followed by '->' and the target path." },
+            { question: "What is a hard link?", answer: "A directory entry that points directly to the file data (inode). It is a second name for the same data." },
+            { question: "How do you create a hard link?", answer: "Use 'ln [target] [link_name]' without the -s flag." },
+            { question: "What's the key difference between hard and symbolic links?", answer: "Hard links share the same data; symlinks share a path. Hard links can't cross filesystems; symlinks can." },
+            { question: "What does 'ls -lh' do?", answer: "The 'h' flag makes file sizes 'human-readable' (e.g., 4K, 10M, 2G instead of bytes)." },
+            { question: "How do you check a symlink's target without opening it?", answer: "Use 'ls -l' to see the target after the arrow, or the 'readlink' command." },
+            { question: "What does the 'ls -R' option do?", answer: "Recursive list: It lists the contents of the directory and all its subdirectories." },
+            { question: "What are common uses for symbolic links?", answer: "Shortcuts, version management (pointing 'current' to a specific version), and organizational compatibility." },
+            { question: "What file types can 'less' display?", answer: "Plaintext, logs, and code. It will warn you if you try to open a binary file." },
+            { question: "How do you exit the 'less' pager?", answer: "Press the 'q' key to quit and return to the terminal prompt." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

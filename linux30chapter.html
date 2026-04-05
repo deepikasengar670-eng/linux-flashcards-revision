@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 30 Flashcards - Looping with for</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-orange-50 to-slate-200 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-slate-800 mb-2 tracking-tight">
+                Linux Command Line
+            </h1>
+            <p class="text-orange-600 font-bold uppercase text-sm tracking-widest mb-4">Chapter 30: Flow Control: Looping with for</p>
+            <div id="card-counter" class="inline-block bg-slate-800 text-white px-6 py-2 rounded-full text-sm font-mono shadow-lg">
+                CARD: 1 / 14
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="w-full h-96 cursor-pointer mb-8 perspective text-left focus:outline-none focus:ring-4 focus:ring-orange-300 rounded-2xl"
+            onclick="flipCard()"
+            aria-label="Flip flashcard to view the answer"
+            aria-pressed="false"
+            id="flashcard-toggle"
+        >
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border-b-8 border-orange-500">
+                    <p class="text-xs uppercase tracking-widest text-slate-400 font-bold mb-6">Loop Mechanism</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-slate-800 leading-snug px-4"></h2>
+                    <p class="text-slate-300 text-xs mt-12 flex items-center gap-2">
+                        <i data-lucide="list" class="w-4 h-4 text-orange-400"></i> Click or press Enter to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-orange-600 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border-b-8 border-slate-800">
+                    <p class="text-xs uppercase tracking-widest text-orange-100 font-bold mb-6">The Process</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <div class="mt-10 h-1.5 w-16 bg-white rounded-full"></div>
+                </div>
+            </div>
+        </button>
+
+        <div class="flex gap-4 justify-center mb-10">
+            <button onclick="prevCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-8 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="nextCard()" class="bg-slate-800 hover:bg-slate-900 active:scale-95 transition-all text-white font-bold py-3 px-8 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-orange-500 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-8 text-slate-400 text-xs italic tracking-wide">
+            <p>Iterating over lists of words and pathnames</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "How does the 'for' loop differ from 'while' and 'until'?", answer: "While others loop based on a condition, the 'for' loop iterates over a fixed list of items or words." },
+            { question: "What is the basic syntax of a bash 'for' loop?", answer: "for variable in list; do commands; done" },
+            { question: "What is the most common source for the 'list' in a for loop?", answer: "Pathname expansion (globbing), which generates a list of files or directories to process." },
+            { question: "What does the C-style 'for' loop look like in bash?", answer: "for (( expression1; expression2; expression3 )); do commands; done. Used for numeric iterations." },
+            { question: "How should you handle filenames with spaces in a for loop?", answer: "Use pathname expansion carefully and always quote the variable when you use it, like: for file in *.txt; do echo \"$file\"; done" },
+            { question: "What happens if the 'in list' part is omitted in a script?", answer: "The loop defaults to iterating over the positional parameters ($1, $2, etc.) passed to the script." },
+            { question: "How can you use brace expansion with a 'for' loop?", answer: "Example: for i in {1..5}; do echo \"$i\"; done. This iterates five times with values 1 through 5." },
+            { question: "What is the advantage of the for loop in batch processing?", answer: "It allows you to perform the same action on a large group of files (like renaming or moving) with very little code." },
+            { question: "Should you write 'for file in $(ls)' in Bash?", answer: "Usually no. Command substitution can break filenames with spaces or newlines. Prefer globbing such as: for file in *; do echo \"$file\"; done" },
+            { question: "What does 'expression2' in the C-style for loop represent?", answer: "The loop condition; the loop continues as long as this mathematical expression evaluates to true (non-zero)." },
+            { question: "What is the purpose of 'expression3' in the C-style for loop?", answer: "The step or increment, performed at the end of each iteration (e.g., i++)." },
+            { question: "How do you exit a 'for' loop early?", answer: "Use the break command to stop the loop immediately." },
+            { question: "How do you skip just one iteration of a 'for' loop?", answer: "Use continue. It skips the rest of the current iteration and moves to the next item." },
+            { question: "What is a practical file-processing example with 'for'?", answer: "Example: for file in *.jpg; do mv \"$file\" \"old-$file\"; done. This renames every .jpg file safely by quoting the filename." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const flashcardToggle = document.getElementById('flashcard-toggle');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+        counter.textContent = `CARD: 1 / ${flashcards.length}`;
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            flashcardToggle.setAttribute('aria-pressed', 'false');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `CARD: ${currentIndex + 1} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+            flashcardToggle.setAttribute('aria-pressed', String(isFlipped));
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if (event.key === ' ' || event.key === 'Enter') {
+                const focused = document.activeElement;
+                if (focused === document.body || focused === flashcardToggle) {
+                    event.preventDefault();
+                    flipCard();
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

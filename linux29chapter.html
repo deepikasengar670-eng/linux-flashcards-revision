@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 29 Flashcards - Looping with while/until</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-slate-800 mb-2 tracking-tight">
+                Linux Command Line
+            </h1>
+            <p class="text-purple-600 font-bold uppercase text-sm tracking-widest mb-4">Chapter 29: Flow Control: Looping with while/until</p>
+            <div id="card-counter" class="inline-block bg-slate-800 text-white px-6 py-2 rounded-full text-sm font-mono shadow-lg">
+                CARD: 1 / 12
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border-b-8 border-purple-500">
+                    <p class="text-xs uppercase tracking-widest text-slate-400 font-bold mb-6">Loop logic</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-slate-800 leading-snug px-4"></h2>
+                    <p class="text-slate-300 text-xs mt-12 flex items-center gap-2">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-purple-400"></i> Click to see the mechanics
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-purple-900 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border-b-8 border-cyan-400">
+                    <p class="text-xs uppercase tracking-widest text-indigo-300 font-bold mb-6">Execution</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <div class="mt-10 h-1.5 w-16 bg-cyan-400 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-4 justify-center mb-10">
+            <button onclick="prevCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-8 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="nextCard()" class="bg-purple-600 hover:bg-purple-700 active:scale-95 transition-all text-white font-bold py-3 px-8 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-purple-500 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-8 text-slate-400 text-xs italic tracking-wide">
+            <p>Automating repetitive tasks with shell loops</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is 'looping' in shell scripting?", answer: "A programming concept used to make portions of a program repeat a series of steps until a certain condition is met[cite: 55]." },
+            { question: "How does the 'while' loop function?", answer: "It evaluates the exit status of a command and performs actions within the loop as long as the status is zero (success)[cite: 55]." },
+            { question: "What is the basic syntax of a 'while' loop?", answer: "'while commands; do commands; done'[cite: 55]." },
+            { question: "When does a 'while' loop terminate?", answer: "When the evaluated command returns a non-zero exit status[cite: 55]." },
+            { question: "How does the 'until' compound command work?", answer: "It behaves like 'while' but does the opposite: it continues until it receives a zero exit status[cite: 55, 56]." },
+            { question: "What is an 'endless loop'?", answer: "A loop that never terminates on its own, often created by using the 'true' command as the condition[cite: 56]." },
+            { question: "What does the 'break' command do in a loop?", answer: "It immediately terminates the loop and resumes program control with the next statement after the loop[cite: 55]." },
+            { question: "What is the function of the 'continue' command?", answer: "It causes the remainder of the current loop iteration to be skipped and resumes with the next iteration[cite: 55]." },
+            { question: "How can loops be used to read files?", answer: "By using redirection ('<') or pipes ('|') to feed the file content into a 'while read' loop[cite: 56]." },
+            { question: "What is the purpose of the 'sleep' command in a menu loop?", answer: "To pause the program for a few seconds so the user can see results before the menu redisplays and the screen clears[cite: 55]." },
+            { question: "What happens to variables created inside a loop piped from another command?", answer: "Since a pipe executes the loop in a subshell, variables assigned within it are lost when the loop terminates[cite: 56]." },
+            { question: "Which loop is better: 'while' or 'until'?", answer: "It is usually a matter of choosing the one that allows the clearest test expression to be written for the specific task[cite: 56]." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `CARD: ${currentIndex + 1} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 12 Flashcards - vi Editor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 to-gray-200 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-slate-800 mb-2">Linux Command Line</h1>
+            <p class="text-slate-600 mb-4">Chapter 12: A Gentle Introduction to vi</p>
+            <div id="card-counter" class="inline-block bg-slate-700 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 20
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-slate-100">
+                    <p class="text-sm uppercase tracking-widest text-slate-500 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-slate-800 leading-tight px-4"></h2>
+                    <p class="text-slate-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-slate-700 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-slate-300 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-slate-400 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-slate-50 active:scale-95 transition-all text-slate-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-slate-200">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-300/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-slate-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-slate-500 text-sm italic">
+            <p>Mastering the visual editor through practice </p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What does 'vi' stand for and who wrote it?", answer: "It stands for 'visual'. It was written in 1976 by Bill Joy, a co-founder of Sun Microsystems." },
+            { question: "What is 'vim'?", answer: "It stands for 'vi improved', an enhanced replacement for traditional vi often symbolically linked to the name 'vi' in Linux." },
+            { question: "What are the two primary modes in vi?", answer: "Command mode (normal mode) and Insert mode. It is a modal editor." },
+            { question: "How do you start vi and open or create a file?", answer: "Type 'vi filename' in the terminal." },
+            { question: "How do you enter 'Insert mode' to add text?", answer: "Press the 'i' key while in Command mode." },
+            { question: "How do you return to 'Command mode' from 'Insert mode'?", answer: "Press the 'Esc' key." },
+            { question: "How do you exit vi without saving changes?", answer: "In Command mode, type ':q!' and press Enter." },
+            { question: "How do you save (write) your work and exit?", answer: "In Command mode, type ':wq' and press Enter." },
+            { question: "What are the traditional keys for moving the cursor?", answer: "h (left), j (down), k (up), and l (right)." },
+            { question: "How do you undo the last change?", answer: "Press the 'u' key while in Command mode." },
+            { question: "What is the 'x' command in vi?", answer: "It deletes the character at the current cursor position." },
+            { question: "What is 'dd' in vi?", answer: "It deletes (cuts) the current line." },
+            { question: "How do you 'yank' (copy) a line in vi?", answer: "Use the 'yy' command in Command mode." },
+            { question: "How do you paste the content of the buffer?", answer: "Press 'p' to paste after the cursor or 'P' to paste before it." },
+            { question: "How do you jump to the end of a file?", answer: "Press 'G' in Command mode." },
+            { question: "How do you jump to the beginning of a file?", answer: "Type '1G' or 'gg' in Command mode." },
+            { question: "How do you search for a word in vi?", answer: "Type '/' followed by the word and press Enter." },
+            { question: "How do you join the current line with the one below?", answer: "Press 'J' (Shift + j) in Command mode." },
+            { question: "What command starts a global search and replace?", answer: "':%s/old/new/g'." },
+            { question: "What if you get 'lost' in vi and keys stop behaving as expected?", answer: "Press the 'Esc' key twice to ensure you are in Command mode." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

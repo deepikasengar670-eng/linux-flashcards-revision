@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 13 Flashcards - Customizing the Prompt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-purple-800 mb-2">Linux Command Line</h1>
+            <p class="text-purple-600 mb-4">Chapter 13: Customizing the Prompt</p>
+            <div id="card-counter" class="inline-block bg-purple-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm">
+                Card 1 of 15
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-purple-100">
+                    <p class="text-sm uppercase tracking-widest text-purple-500 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight px-4"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-purple-700 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-purple-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-purple-300 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-purple-50 active:scale-95 transition-all text-purple-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-purple-200">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-purple-50 active:scale-95 transition-all text-purple-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-purple-200">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-purple-50 active:scale-95 transition-all text-purple-700 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2 border border-purple-200">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-purple-300/50 rounded-full h-3 overflow-hidden shadow-inner">
+            <div id="progress-bar" class="bg-purple-600 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-purple-500 text-sm italic">
+            <p>Designing your perfect shell environment</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "Which environment variable controls the primary shell prompt?", answer: "The PS1 variable defines the contents and appearance of the primary shell prompt." },
+            { question: "What does the escape sequence '\\u' represent in a prompt string?", answer: "It expands to the username of the current user." },
+            { question: "What does the escape sequence '\\h' represent?", answer: "It expands to the hostname of the machine up to the first dot." },
+            { question: "What does '\\W' do in the prompt string?", answer: "It displays the name of the current working directory (the last part of the path)." },
+            { question: "What does '\\w' (lowercase) do in a prompt?", answer: "It displays the full absolute pathname of the current working directory." },
+            { question: "What is the purpose of '\\$' in the PS1 string?", answer: "It displays a '$' for regular users and a '#' for the superuser (root)." },
+            { question: "What does the escape sequence '\\t' display?", answer: "It displays the current time in 24-hour HH:MM:SS format." },
+            { question: "How do you add colors to your prompt?", answer: "By using ANSI escape codes like '\\033[0;31m' for red text." },
+            { question: "What is the purpose of enclosing non-printing characters in '\\[ ]'?", answer: "It allows bash to correctly calculate the visible length of the prompt for cursor positioning." },
+            { question: "What does the code '\\033[0m' do?", answer: "It resets the text attributes and colors back to the default terminal settings." },
+            { question: "Which variable is used for the secondary prompt (multi-line commands)?", answer: "The PS2 variable (default is '> ')." },
+            { question: "How do you make a customized prompt permanent?", answer: "Add the PS1 definition to your ~/.bashrc file." },
+            { question: "What does the escape sequence '\\d' provide?", answer: "It displays the current date in 'Weekday Month Day' format (e.g., 'Mon May 26')." },
+            { question: "What code sequence is used to clear from the cursor to the end of the line?", answer: "'\\033[K' is used to clear text to the end of the current line." },
+            { question: "What escape code stores the current cursor position?", answer: "'\\033[s' is used to store the current position so it can be recalled later." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

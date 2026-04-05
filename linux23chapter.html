@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 23 Flashcards - Compiling Programs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-neutral-900 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">Linux Command Line</h1>
+            <p class="text-neutral-400 mb-4">Chapter 23: Compiling Programs</p>
+            <div id="card-counter" class="inline-block bg-black text-white px-4 py-2 rounded-full text-sm font-semibold shadow-xl border border-neutral-700">
+                Card 1 of 15
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                <div class="absolute w-full h-full bg-neutral-800 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-neutral-700">
+                    <p class="text-sm uppercase tracking-widest text-neutral-400 font-bold mb-6 italic">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-white leading-tight px-4"></h2>
+                    <p class="text-neutral-500 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-black rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border border-neutral-600">
+                    <p class="text-sm uppercase tracking-widest text-neutral-400 font-bold mb-6 italic">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-neutral-200 font-medium leading-relaxed"></p>
+                    <p class="text-neutral-500 text-xs mt-10 opacity-70">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-6 rounded-xl shadow-lg flex items-center gap-2 border border-neutral-600">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-6 rounded-xl shadow-lg flex items-center gap-2 border border-neutral-600">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-6 rounded-xl shadow-lg flex items-center gap-2 border border-neutral-600">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-neutral-800 rounded-full h-3 overflow-hidden shadow-inner border border-neutral-700">
+            <div id="progress-bar" class="bg-white h-full transition-all duration-500 rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)]" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-6 text-neutral-500 text-sm italic">
+            <p>From source code to executable binaries</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is compiling?", answer: "The process of translating source code (human-readable text) into machine language (binary code) that a computer's processor can execute." },
+            { question: "What is a 'tarball' in the context of compiling?", answer: "A compressed archive file (often .tar.gz) that contains the complete source tree of a software project." },
+            { question: "What is the role of the 'make' utility?", answer: "It is a build tool that automates the compilation process by following instructions in a 'Makefile' to build only the parts that need updating." },
+            { question: "What does the './configure' script do?", answer: "It analyzes the system's environment to ensure all necessary tools and libraries are present and prepares the Makefile for compilation." },
+            { question: "What is the purpose of 'gcc'?", answer: "The GNU C Compiler, the primary tool used in Linux to translate C source code into executable programs." },
+            { question: "What happens during the 'linking' phase?", answer: "A linker connects the compiled object files with necessary system libraries to create a single, functional executable program." },
+            { question: "What are 'header files' (.h)?", answer: "Files that contain descriptions of the routines and modules used in source code, allowing the compiler to connect different parts of a program." },
+            { question: "What is the difference between compiled and interpreted languages?", answer: "Compiled languages are translated into machine code once; interpreted languages are translated line-by-line by another program each time they run." },
+            { question: "Where is locally built software typically installed?", answer: "The traditional location for locally compiled programs is the '/usr/local/bin' directory." },
+            { question: "What command is used to install a compiled program into system directories?", answer: "Typically 'sudo make install', which requires superuser privileges to write to system folders." },
+            { question: "What is a 'dependency' in source code?", answer: "An external library or tool that a program requires to be present on the system before it can be successfully compiled." },
+            { question: "What does 'make: Nothing to be done for `all`' mean?", answer: "It indicates that make has determined all target files are already newer than their source files and no compiling is needed." },
+            { question: "What is 'machine language'?", answer: "The elemental numeric code (ones and zeros) that a CPU understands to perform small operations like adding bytes or moving memory." },
+            { question: "What is the function of an 'assembler'?", answer: "A program that translates character-based mnemonics (assembly language) into raw numeric machine language." },
+            { question: "What is the 'source tree'?", answer: "The hierarchical structure of directories and files that make up the source code for a software project." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                flipCard();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

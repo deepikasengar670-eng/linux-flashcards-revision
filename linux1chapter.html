@@ -1,0 +1,166 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Flashcards - Chapter 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        /* Smooth Flip Transition */
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Linux Command Line</h1>
+            <p class="text-gray-600 mb-4">Chapter 1: What Is the Shell?</p>
+            <div id="card-counter" class="inline-block bg-indigo-600 text-white px-4 py-2 rounded-full text-sm font-semibold">
+                Card 1 of 15
+            </div>
+        </div>
+
+        <div class="h-96 cursor-pointer mb-8 perspective" onclick="flipCard()">
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-white rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border border-gray-100">
+                    <p class="text-sm uppercase tracking-widest text-indigo-600 font-bold mb-6">Question</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight"></h2>
+                    <p class="text-gray-400 text-xs mt-10 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> Click to flip
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-indigo-600 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180">
+                    <p class="text-sm uppercase tracking-widest text-indigo-200 font-bold mb-6">Answer</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-white font-medium leading-relaxed"></p>
+                    <p class="text-indigo-300 text-xs mt-10">Click to see question</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="prevCard()" class="bg-white hover:bg-gray-100 active:scale-95 transition-all text-indigo-600 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="chevron-left"></i> Previous
+            </button>
+
+            <button onclick="resetCard()" class="bg-white hover:bg-gray-100 active:scale-95 transition-all text-indigo-600 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                <i data-lucide="rotate-cw"></i> Reset
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-gray-100 active:scale-95 transition-all text-indigo-600 font-bold py-3 px-6 rounded-xl shadow-md flex items-center gap-2">
+                Next <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-white/50 rounded-full h-2.5 overflow-hidden">
+            <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is a shell?", answer: "A program that takes commands from the keyboard and gives them to the operating system to perform. It's a command interpreter." },
+            { question: "What is a terminal emulator?", answer: "A program that opens a window and lets you interact with the shell (e.g., GNOME Terminal, Konsole, xterm)." },
+            { question: "What is bash?", answer: "The Bourne Again Shell - the default shell on most Linux systems." },
+            { question: "How do you scroll through command history?", answer: "Use the UP and DOWN arrow keys to navigate through previously executed commands." },
+            { question: "What does Ctrl+A do?", answer: "Moves the cursor to the beginning of the line." },
+            { question: "What does Ctrl+E do?", answer: "Moves the cursor to the end of the line." },
+            { question: "What does Ctrl+U do?", answer: "Deletes the text from the cursor to the beginning of the line." },
+            { question: "What does Ctrl+K do?", answer: "Deletes the text from the cursor to the end of the line." },
+            { question: "What are some simple commands to try?", answer: "date (time), cal (calendar), and echo (prints text)." },
+            { question: "How do you end a terminal session?", answer: "Type 'exit' or 'logout', or press Ctrl+D." },
+            { question: "What is the command prompt?", answer: "The symbol indicating the shell is ready ($ for regular users, # for root)." },
+            { question: "What does the 'pwd' command do?", answer: "Stands for 'print working directory' - shows your current path." },
+            { question: "What does the 'ls' command do?", answer: "Lists the contents of a directory (files and folders)." },
+            { question: "What does the 'cd' command do?", answer: "Stands for 'change directory' - lets you navigate folders." },
+            { question: "What key gives command completion?", answer: "The TAB key auto-completes names and commands to save time." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            // Reset flip before changing text
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            
+            // Wait for flip back animation (optional) then update text
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, isFlipped ? 300 : 0);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardInner.classList.add('rotate-y-180');
+            } else {
+                cardInner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        function resetCard() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+        }
+
+        // Initialize Lucide icons and UI
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

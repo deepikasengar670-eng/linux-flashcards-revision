@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Linux Chapter 8 Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .flip-card { perspective: 1000px; }
+        .flip-card-inner { transition: transform 0.6s; transform-style: preserve-3d; position: relative; width: 100%; height: 100%; }
+        .is-flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { 
+            backface-visibility: hidden; 
+            -webkit-backface-visibility: hidden; 
+            position: absolute; 
+            inset: 0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            text-center: center;
+            padding: 2rem;
+            border-radius: 1.5rem;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen flex flex-col items-center justify-center p-4 font-sans text-slate-100">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-indigo-400 mb-1">Advanced Keyboard Tricks</h1>
+            <p class="text-slate-400 text-sm uppercase tracking-tighter">Complete Chapter 8 Study Deck</p>
+            <div id="progress-text" class="inline-block bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-4 py-1 rounded-full text-xs mt-4">
+                Card 1 of 22
+            </div>
+        </div>
+
+        <div id="card-container" class="flip-card w-full h-96 cursor-pointer">
+            <div class="flip-card-inner shadow-2xl">
+                <div class="flip-card-front bg-slate-800 border-2 border-slate-700">
+                    <div id="card-category" class="text-indigo-400 text-xs font-bold uppercase mb-4 tracking-widest">Category</div>
+                    <h2 id="card-question" class="text-3xl font-bold leading-tight">Question goes here?</h2>
+                    <p class="mt-8 text-slate-500 text-xs animate-pulse text-center">Click to Flip</p>
+                </div>
+                <div class="flip-card-back bg-indigo-600 border-2 border-indigo-400">
+                    <h2 class="text-xs font-black mb-4 uppercase tracking-widest opacity-60">Result / Action</h2>
+                    <p id="card-answer" class="text-2xl font-semibold leading-relaxed">The answer goes here.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mt-8">
+            <button onclick="prevCard()" class="flex items-center justify-center space-x-2 bg-slate-800 hover:bg-slate-700 py-4 rounded-xl border border-slate-600 transition-all active:scale-95">
+                <i data-lucide="chevron-left"></i>
+            </button>
+            <button onclick="resetCard()" class="flex items-center justify-center bg-indigo-500 hover:bg-indigo-400 py-4 rounded-xl transition-all active:rotate-180">
+                <i data-lucide="refresh-cw"></i>
+            </button>
+            <button onclick="nextCard()" class="flex items-center justify-center space-x-2 bg-slate-800 hover:bg-slate-700 py-4 rounded-xl border border-slate-600 transition-all active:scale-95">
+                <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-slate-800 rounded-full h-1.5 mt-8 overflow-hidden">
+            <div id="progress-bar" class="bg-indigo-400 h-full transition-all duration-500" style="width: 5%"></div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { cat: "Basics", q: "What library does bash use for line editing?", a: "Readline" },
+            { cat: "Movement", q: "Ctrl-A", a: "Move cursor to the beginning of the line." },
+            { cat: "Movement", q: "Ctrl-E", a: "Move cursor to the end of the line." },
+            { cat: "Movement", q: "Alt-F", a: "Move cursor forward one word." },
+            { cat: "Movement", q: "Alt-B", a: "Move cursor backward one word." },
+            { cat: "Editing", q: "Ctrl-D", a: "Delete the character at the cursor location." },
+            { cat: "Editing", q: "Ctrl-T", a: "Transpose (exchange) the character at the cursor with the one preceding it." },
+            { cat: "Editing", q: "Alt-L", a: "Convert characters from cursor to end of word to LOWERCASE." },
+            { cat: "Editing", q: "Alt-U", a: "Convert characters from cursor to end of word to UPPERCASE." },
+            { cat: "Kill/Yank", q: "Ctrl-K", a: "Kill text from cursor to end of line." },
+            { cat: "Kill/Yank", q: "Ctrl-U", a: "Kill text from cursor to beginning of line." },
+            { cat: "Kill/Yank", q: "Alt-Backspace", a: "Kill text from cursor to beginning of the current word." },
+            { cat: "Kill/Yank", q: "Ctrl-Y", a: "Yank (paste) text from the kill-ring." },
+            { cat: "History", q: "The 'Meta Key'", a: "On modern keyboards, this maps to the ALT key (or ESC + key)." },
+            { cat: "Completion", q: "Tab Key", a: "Used for completion of pathnames, variables, usernames, and commands." },
+            { cat: "Completion", q: "Alt-?", a: "Display a list of all possible completions." },
+            { cat: "History", q: "Ctrl-R", a: "Starts a reverse incremental search of the history list." },
+            { cat: "History", q: "Ctrl-J", a: "Copy a line from history search to the current command line without executing it." },
+            { cat: "History", q: "Ctrl-G", a: "Quit a history search without selecting a command." },
+            { cat: "Expansion", q: "!!", a: "Repeat the last command." },
+            { cat: "Expansion", q: "!88", a: "Repeat history list item number 88." },
+            { cat: "Tools", q: "script [file]", a: "Records an entire shell session to a file (default: typescript)." }
+        ];
+
+        let currentIndex = 0;
+        const container = document.getElementById('card-container');
+        
+        function updateCard() {
+            container.classList.remove('is-flipped');
+            setTimeout(() => {
+                document.getElementById('card-category').innerText = flashcards[currentIndex].cat;
+                document.getElementById('card-question').innerText = flashcards[currentIndex].q;
+                document.getElementById('card-answer').innerText = flashcards[currentIndex].a;
+                document.getElementById('progress-text').innerText = `Card ${currentIndex + 1} of ${flashcards.length}`;
+                document.getElementById('progress-bar').style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+                lucide.createIcons();
+            }, 150);
+        }
+
+        function nextCard() { currentIndex = (currentIndex + 1) % flashcards.length; updateCard(); }
+        function prevCard() { currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length; updateCard(); }
+        function resetCard() { container.classList.remove('is-flipped'); }
+        container.addEventListener('click', () => container.classList.toggle('is-flipped'));
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                if (typeof flipCard === 'function') {
+                    flipCard();
+                } else if (typeof handleFlip === 'function') {
+                    handleFlip();
+                } else if (typeof container !== 'undefined') {
+                    container.classList.toggle('is-flipped');
+                }
+            }
+        });
+        updateCard();
+    </script>
+</body>
+</html>

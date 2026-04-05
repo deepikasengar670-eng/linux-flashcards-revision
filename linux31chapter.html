@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 31 Flashcards - Branching with case</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        #card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-neutral-900 flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2 tracking-tight">
+                Linux Command Line
+            </h1>
+            <p class="text-orange-500 font-bold uppercase text-sm tracking-widest mb-4">Chapter 31: Flow Control: Branching with case</p>
+            <div id="card-counter" class="inline-block bg-white text-black px-6 py-2 rounded-lg text-sm font-mono shadow-2xl">
+                MATCH: 1 / 12
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="w-full h-96 cursor-pointer mb-8 perspective text-left focus:outline-none focus:ring-4 focus:ring-orange-400/40 rounded-2xl"
+            onclick="flipCard()"
+            aria-label="Flip flashcard to view the answer"
+            aria-pressed="false"
+            id="flashcard-toggle"
+        >
+            <div id="card-inner" class="relative w-full h-full preserve-3d shadow-2xl rounded-2xl">
+                
+                <div class="absolute w-full h-full bg-neutral-800 rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden border-r-8 border-orange-500">
+                    <p class="text-xs uppercase tracking-widest text-neutral-400 font-bold mb-6 italic">Evaluation Pattern</p>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-white leading-snug px-4"></h2>
+                    <p class="text-neutral-500 text-xs mt-12 flex items-center gap-2">
+                        <i data-lucide="split" class="w-4 h-4 text-orange-400"></i> Click or press Enter to branch
+                    </p>
+                </div>
+
+                <div class="absolute w-full h-full bg-black rounded-2xl p-8 flex flex-col justify-center items-center text-center backface-hidden rotate-y-180 border-r-8 border-white">
+                    <p class="text-xs uppercase tracking-widest text-neutral-400 font-bold mb-6 italic">The Action</p>
+                    <p id="answer-text" class="text-lg md:text-xl text-orange-100 font-medium leading-relaxed"></p>
+                    <div class="mt-10 h-1 w-12 bg-orange-500 rounded-full"></div>
+                </div>
+            </div>
+        </button>
+
+        <div class="flex gap-6 justify-center mb-10">
+            <button onclick="prevCard()" class="bg-neutral-800 hover:bg-neutral-700 active:scale-95 transition-all text-white font-bold py-3 px-8 rounded-full shadow-lg flex items-center gap-2 border border-neutral-600">
+                <i data-lucide="chevron-left" class="text-orange-500"></i> Prev
+            </button>
+
+            <button onclick="nextCard()" class="bg-white hover:bg-neutral-100 active:scale-95 transition-all text-black font-bold py-3 px-8 rounded-full shadow-lg flex items-center gap-2">
+                Next <i data-lucide="chevron-right" class="text-orange-500"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-neutral-800 rounded-full h-2 overflow-hidden border border-neutral-700">
+            <div id="progress-bar" class="bg-orange-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div class="text-center mt-8 text-neutral-500 text-xs font-mono">
+            <p>Simplifying complex multi-choice logic blocks</p>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { question: "What is the primary advantage of the 'case' command?", answer: "It simplifies scripts that contain many 'if' statements to handle multiple-choice decisions." },
+            { question: "What is the basic syntax of a 'case' statement?", answer: "case word in patterns) commands ;; esac." },
+            { question: "How are patterns terminated in a 'case' statement?", answer: "Each pattern is terminated with a right parenthesis character: ')'." },
+            { question: "What is the purpose of the ';;' notation in 'case'?", answer: "It acts as a terminator for each action block, signaling the shell to exit the 'case' command after execution." },
+            { question: "What character is used to separate multiple patterns for a single action?", answer: "The vertical bar character: '|', which creates an 'OR' conditional pattern." },
+            { question: "What patterns are supported by the 'case' command?", answer: "The same patterns used by pathname expansion (globbing), including wildcards and character classes." },
+            { question: "What is the standard 'default' pattern to catch unmatched values?", answer: "The asterisk wildcard: '*', which should be included as the very last pattern." },
+            { question: "How do you handle both upper and lowercase letters in a single case branch?", answer: "By combining them with a bar, such as 'q|Q)' or using a character class like '[[:alpha:]])'." },
+            { question: "What modern bash feature allows 'case' to continue to the next test?", answer: "The ';;&' notation (introduced in bash 4.0), which permits multiple pattern matching." },
+            { question: "When does the 'case' command stop looking for matches?", answer: "As soon as it finds the first match and executes its associated commands (unless ';;&' is used)." },
+            { question: "Why is 'case' preferred over 'if' for menu-driven programs?", answer: "It is much more readable and concise when dealing with several specific expected inputs." },
+            { question: "What does 'esac' represent?", answer: "It is 'case' spelled backwards, used to mark the end of the compound command block." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const flashcardToggle = document.getElementById('flashcard-toggle');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const counter = document.getElementById('card-counter');
+        const progress = document.getElementById('progress-bar');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('rotate-y-180');
+            flashcardToggle.setAttribute('aria-pressed', 'false');
+            
+            setTimeout(() => {
+                qText.textContent = flashcards[currentIndex].question;
+                aText.textContent = flashcards[currentIndex].answer;
+                counter.textContent = `MATCH: ${currentIndex + 1} / ${flashcards.length}`;
+                progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            }, 50);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            cardInner.classList.toggle('rotate-y-180', isFlipped);
+            flashcardToggle.setAttribute('aria-pressed', String(isFlipped));
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex === 0) ? flashcards.length - 1 : currentIndex - 1;
+            updateUI();
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextCard();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                prevCard();
+            } else if (event.key === ' ' || event.key === 'Enter') {
+                const focused = document.activeElement;
+                if (focused === document.body || focused === flashcardToggle) {
+                    event.preventDefault();
+                    flipCard();
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+    </script>
+</body>
+</html>

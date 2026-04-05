@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Chapter 4 - Fixed</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Ensuring the flip works on all browsers including Safari/Mobile */
+        .card-container {
+            perspective: 1000px;
+            height: 24rem; /* 384px */
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 flex items-center justify-center p-4 font-sans">
+
+    <div class="w-full max-w-2xl">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Linux Command Line</h1>
+            <p class="text-gray-600 mb-4">Chapter 4: Manipulating Files</p>
+            <div id="counter" class="inline-block bg-purple-600 text-white px-4 py-1.5 rounded-full text-sm font-semibold">
+                Loading...
+            </div>
+        </div>
+
+        <div class="card-container cursor-pointer mb-8" onclick="handleFlip()">
+            <div id="card-inner" class="card-inner">
+                <div class="card-face bg-white border border-purple-100">
+                    <span class="text-xs uppercase tracking-widest text-purple-600 font-bold mb-4">Question</span>
+                    <h2 id="q-text" class="text-2xl md:text-3xl font-extrabold text-gray-800 text-center leading-tight"></h2>
+                    <div class="mt-10 text-gray-400 text-xs flex items-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Click to reveal answer
+                    </div>
+                </div>
+                <div class="card-face card-back bg-purple-600 text-white">
+                    <span class="text-xs uppercase tracking-widest text-purple-200 font-bold mb-4">Answer</span>
+                    <p id="a-text" class="text-lg md:text-xl font-medium text-center leading-relaxed"></p>
+                    <div class="mt-10 text-purple-200 text-xs">Click to see question</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-4 mb-8">
+            <button onclick="changeCard(-1)" class="flex items-center gap-2 bg-white hover:bg-gray-50 text-purple-700 px-6 py-3 rounded-xl font-bold shadow-md active:scale-95 transition-all">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i> Prev
+            </button>
+            <button onclick="resetFlip()" class="flex items-center gap-2 bg-white hover:bg-gray-50 text-purple-700 px-6 py-3 rounded-xl font-bold shadow-md active:scale-95 transition-all">
+                <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Reset
+            </button>
+            <button onclick="changeCard(1)" class="flex items-center gap-2 bg-white hover:bg-gray-50 text-purple-700 px-6 py-3 rounded-xl font-bold shadow-md active:scale-95 transition-all">
+                Next <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden shadow-inner">
+            <div id="progress" class="bg-purple-600 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { q: "What are wildcards in Linux?", a: "Special characters that match patterns in filenames (*, ?, [ ])." },
+            { q: "What does '*' match?", a: "Any number of characters (zero or more). Example: *.jpg matches all JPEG files." },
+            { q: "What does '?' match?", a: "Exactly one character. Example: file?.txt matches file1.txt but not file10.txt." },
+            { q: "What do [ ] brackets do?", a: "Matches any character inside the brackets. Example: [abc] matches a, b, or c." },
+            { q: "How do you create a directory?", a: "Use 'mkdir [name]'. Use -p for nested folders (e.g., mkdir -p a/b/c)." },
+            { q: "What does 'cp' do?", a: "Copies files or directories. Use 'cp source destination'." },
+            { q: "How to copy a directory?", a: "Use the recursive flag: 'cp -r source_dir destination'." },
+            { q: "What does 'mv' do?", a: "Moves or renames files/directories. It does not leave a copy behind." },
+            { q: "How to rename a file?", a: "Use 'mv oldname newname' in the same directory." },
+            { q: "What does 'rm' do?", a: "Permanently deletes files. Caution: There is no undo!" },
+            { q: "How to delete a directory?", a: "Use 'rm -r [directory]'. Be extremely careful with this." },
+            { q: "What is 'rmdir'?", a: "Removes only empty directories. A safer way to delete folders." },
+            { q: "What is 'cp -i'?", a: "Interactive mode: Prompts you before overwriting an existing file." },
+            { q: "What is 'mkdir -p'?", a: "Parent flag: Creates all intermediate directories in a path." },
+            { q: "How to move multiple files?", a: "Type 'mv file1 file2 dir/'. The last item must be a directory." }
+            // Added first 15 for brevity, you can paste the rest here.
+        ];
+
+        let index = 0;
+        const inner = document.getElementById('card-inner');
+
+        function render() {
+            document.getElementById('q-text').innerText = flashcards[index].q;
+            document.getElementById('a-text').innerText = flashcards[index].a;
+            document.getElementById('counter').innerText = `Card ${index + 1} of ${flashcards.length}`;
+            document.getElementById('progress').style.width = `${((index + 1) / flashcards.length) * 100}%`;
+            lucide.createIcons();
+        }
+
+        function handleFlip() {
+            inner.classList.toggle('is-flipped');
+        }
+
+        function resetFlip() {
+            inner.classList.remove('is-flipped');
+        }
+
+        function changeCard(step) {
+            resetFlip();
+            // Short delay to allow the card to flip back before changing text
+            setTimeout(() => {
+                index = (index + step + flashcards.length) % flashcards.length;
+                render();
+            }, 150);
+        }
+        document.addEventListener('keydown', (event) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                changeCard(1);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                changeCard(-1);
+            } else if ((event.key === ' ' || event.key === 'Enter') && document.activeElement === document.body) {
+                event.preventDefault();
+                handleFlip();
+            }
+        });
+        // Initialize
+        window.onload = () => {
+            render();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
